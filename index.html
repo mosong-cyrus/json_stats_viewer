@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mosong-Model Trading Stats Viewer</title>
+    <style>
+        :root {
+            --bg-color: #f9f9f9;
+            --text-color: #333;
+            --header-bg: #f9f9f9;
+            --header-border: #e0e0e0;
+            --title-color: #e67e22;
+            --input-bg: #fff;
+            --input-border: #bdc3c7;
+            --card-bg: white;
+            --card-shadow: rgba(0,0,0,0.04);
+            --info-bg: #ecf0f1;
+            --even-row: #fcfcfc;
+            --hover-row: #e8f4f8;
+            --table-border: #f0f0f0;
+            --history-bg: #fff;
+            --history-border: #ddd;
+            --popup-bg: #4caf50;
+            --popup-text: white;
+            --confirm-bg: #fff;
+            --confirm-border: #ccc;
+            --confirm-btn-yes: #4caf50;
+            --confirm-btn-no: #e74c3c;
+            --warning-bg: #f39c12;
+            --accent-blue: #3498db;
+            --accent-blue-hover: #2980b9;
+            --accent-green: #27ae60;
+            --accent-red: #e74c3c;
+            --accent-red-hover: #c0392b;
+            --checkbox-bg: #ecf0f1;
+            --checkbox-checked: #27ae60;
+        }
+        body.dark-mode {
+            --bg-color: #1e1e1e;
+            --text-color: #e0e0e0;
+            --header-bg: #252525;
+            --header-border: #444;
+            --title-color: #f39c12;
+            --input-bg: #2d2d2d;
+            --input-border: #555;
+            --card-bg: #2a2a2a;
+            --card-shadow: rgba(0,0,0,0.6);
+            --info-bg: #333;
+            --even-row: #333;
+            --hover-row: #3a3a3a;
+            --table-border: #444;
+            --history-bg: #2a2a2a;
+            --history-border: #555;
+            --popup-bg: #388e3c;
+            --popup-text: #f0f0f0;
+            --confirm-bg: #333;
+            --confirm-border: #555;
+            --confirm-btn-yes: #388e3c;
+            --confirm-btn-no: #c0392b;
+            --warning-bg: #d68910;
+            --accent-blue: #5dade2;
+            --accent-blue-hover: #3498db;
+            --accent-green: #2ecc71;
+            --accent-red: #e74c3c;
+            --accent-red-hover: #c0392b;
+            --checkbox-bg: #444;
+            --checkbox-checked: #2ecc71;
+        }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        header {
+            background-color: var(--header-bg);
+            padding: 6px 12px 2px;
+            border-bottom: 1px solid var(--header-border);
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 {
+            margin: 0;
+            padding: 0;
+            font-size: 1.18em;
+            font-weight: bold;
+            color: var(--title-color);
+            font-style: italic;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .auto-label {
+            font-size: 0.9em;
+            color: var(--text-color);
+            user-select: none;
+        }
+        .theme-toggle {
+            position: relative;
+            display: inline-block;
+            width: 56px;
+            height: 28px;
+        }
+        .theme-toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #555;
+            transition: .4s;
+            border-radius: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 6px;
+            font-size: 16px;
+            overflow: hidden;
+        }
+        .slider span { transition: opacity 0.3s; z-index: 1; }
+        .slider .sun { opacity: 0; }
+        .slider .moon { opacity: 1; }
+        input:checked + .slider { background-color: #2196F3; }
+        input:checked + .slider .sun { opacity: 1; }
+        input:checked + .slider .moon { opacity: 0; }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 24px;
+            width: 24px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        input:checked + .slider:before { transform: translateX(28px); }
+        .hamburger {
+            cursor: pointer;
+            font-size: 1.2em;
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .hamburger div {
+            width: 24px;
+            height: 2px;
+            background-color: var(--text-color);
+        }
+        #output-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 8px 8px;
+            margin: 0;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            align-content: start;
+        }
+        #history-panel {
+            position: fixed;
+            top: 0; right: 0;
+            width: 320px;
+            height: 100%;
+            background-color: var(--history-bg);
+            border-left: 1px solid var(--history-border);
+            box-shadow: -8px 0 25px rgba(0,0,0,0.25);
+            padding: 12px 12px 16px;
+            overflow-y: auto;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            z-index: 30;
+        }
+        #history-panel.show { transform: translateX(0); }
+        #history-panel h3 {
+            margin: 0 0 12px 0;
+            font-size: 1.05em;
+            color: var(--title-color);
+        }
+        .history-item {
+            display: flex;
+            flex-direction: column;
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            border-radius: 6px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--history-border);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .history-item:hover { background-color: var(--hover-row); transform: translateX(3px); }
+        .history-item.selected { background-color: rgba(52,152,219,0.12); border-color: var(--accent-blue); }
+        .history-item-header { display: flex; align-items: center; gap: 8px; }
+        .history-item input[type="checkbox"] {
+            appearance: none;
+            width: 16px; height: 16px;
+            margin: 0;
+            border: 2px solid var(--text-color);
+            border-radius: 4px;
+            background-color: var(--checkbox-bg);
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        .history-item input[type="checkbox"]:checked {
+            background-color: var(--checkbox-checked);
+            border-color: var(--checkbox-checked);
+        }
+        .history-item input[type="checkbox"]:checked::after {
+            content: "✔";
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .history-item .title {
+            flex: 1;
+            font-size: 0.92em;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .history-actions { display: flex; gap: 6px; margin-top: 4px; }
+        .history-actions button {
+            flex: 1;
+            padding: 4px 8px;
+            font-size: 0.72em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .view-btn { background-color: var(--accent-blue); color: white; }
+        .view-btn:hover { background-color: var(--accent-blue-hover); }
+        .delete-btn { background-color: var(--accent-red); color: white; }
+        .delete-btn:hover { background-color: var(--accent-red-hover); }
+        .delete-all, .delete-selected {
+            width: 100%;
+            padding: 8px;
+            margin-top: 12px;
+            font-size: 0.9em;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .delete-selected { background-color: var(--accent-red); }
+        .delete-selected:hover { background-color: var(--accent-red-hover); }
+        .delete-all { background-color: #c0392b; }
+        .delete-all:hover { background-color: #a93226; }
+        #input-section {
+            padding: 8px;
+            display: flex;
+            align-items: flex-end;
+            position: sticky;
+            bottom: 0;
+            background-color: var(--header-bg);
+            border-top: 1px solid var(--header-border);
+            flex-shrink: 0;
+            z-index: 10;
+            gap: 8px;
+        }
+        textarea {
+            flex: 1;
+            height: 110px;
+            padding: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            border: 1px solid var(--input-border);
+            border-radius: 5px;
+            resize: vertical;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            white-space: pre;
+            line-height: 1.4;
+        }
+        button {
+            padding: 8px 18px;
+            background-color: #2980b9;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 12.5px;
+            cursor: pointer;
+            transition: background 0.2s;
+            height: fit-content;
+        }
+        button:hover { background-color: #3498db; }
+        .model-section { margin: 0; }
+        .model-info {
+            text-align: center;
+            font-weight: bold;
+            margin: 0;
+            padding: 4px 6px;
+            color: var(--text-color);
+            font-size: 0.82em;
+            background-color: var(--info-bg);
+            border-radius: 5px 5px 0 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: var(--card-bg);
+            box-shadow: 0 1px 5px var(--card-shadow);
+            border-radius: 0 0 5px 5px;
+            overflow: hidden;
+            font-size: 9.5px;
+        }
+        th, td {
+            padding: 3px 5px;
+            text-align: center;
+            border-bottom: 1px solid var(--table-border);
+        }
+        th {
+            background-color: #34495e;
+            color: white;
+            font-weight: bold;
+            font-size: 9.5px;
+        }
+        td { font-size: 9.5px; }
+        tr:nth-child(even) { background-color: var(--even-row); }
+        tr:hover { background-color: var(--hover-row); }
+
+        /* Signal display */
+        .signal {
+            font-weight: bold;
+            display: inline-flex;
+            gap: 1px;
+        }
+        .signal span { min-width: 0.8em; }
+
+        /* B/S/E colors for signal column */
+        .B { color: #27ae60; }
+        .S { color: #e74c3c; }
+        .E { color: #f39c12; }
+
+        /* Open/Close price coloring: close>open=green, close<open=red, equal=orange */
+        .price-up   { color: #27ae60; }
+        .price-down { color: #e74c3c; }
+        .price-eq   { color: #f39c12; }
+
+        /* OHLC count coloring: buy>sell=green on buy, sell>buy=red on sell, else orange */
+        .count-bull { color: #27ae60; }
+        .count-bear { color: #e74c3c; }
+        .count-neut { color: #f39c12; }
+
+        /* Features label coloring */
+        .feat-buy  { color: #27ae60; font-weight: bold; }
+        .feat-sell { color: #e74c3c; font-weight: bold; }
+        .feat-neut { color: #f39c12; font-weight: bold; }
+
+        /* Net positive/negative/neutral */
+        .positive { color: #27ae60; }
+        .negative { color: #e74c3c; }
+        .neutral  { color: #f39c12; }
+
+        /*
+         * Buy_count / Sell_count coloring rules (UPDATED):
+         *
+         *  Buy_count column:
+         *    - buy_count > sell_count  → GREEN  (.bc-leading)
+         *    - buy_count <= sell_count → default theme color (.bc-default = var(--text-color))
+         *
+         *  Sell_count column:
+         *    - sell_count > buy_count  → RED    (.sc-leading)
+         *    - sell_count <= buy_count → default theme color (.sc-default = var(--text-color))
+         */
+        .bc-leading  { color: #27ae60; }
+        .bc-default  { color: var(--text-color); }
+        .sc-leading  { color: #e74c3c; }
+        .sc-default  { color: var(--text-color); }
+
+        .error {
+            color: #e74c3c;
+            text-align: center;
+            margin: 4px 0;
+            font-weight: bold;
+            font-size: 11px;
+            grid-column: span 3;
+        }
+
+        /* Status popups */
+        #unsaved-warning, #already-saved-info {
+            position: fixed;
+            bottom: 140px;
+            right: 16px;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 25;
+            display: none;
+            max-width: 280px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        #unsaved-warning { background-color: var(--warning-bg); color: white; }
+        #already-saved-info { background-color: var(--accent-green); color: white; }
+        #unsaved-warning.show, #already-saved-info.show { display: block; opacity: 1; }
+
+        #save-popup, #delete-popup {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: var(--popup-bg);
+            color: var(--popup-text);
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 1.05em;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+            text-align: center;
+            min-width: 220px;
+        }
+        #duplicate-popup {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: var(--warning-bg);
+            color: var(--popup-text);
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 1.05em;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+            text-align: center;
+            min-width: 220px;
+        }
+        #save-name-popup, #confirm-popup {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: var(--confirm-bg);
+            border: 1px solid var(--confirm-border);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+            z-index: 100;
+            display: none;
+            width: 320px;
+            text-align: center;
+        }
+        #save-name-input {
+            width: 100%;
+            padding: 8px;
+            margin: 12px 0;
+            font-size: 1em;
+            border: 1px solid var(--input-border);
+            border-radius: 4px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+        }
+        #confirm-message { margin-bottom: 16px; font-size: 1.05em; }
+        #confirm-yes { background-color: var(--confirm-btn-yes); color: white; margin-right: 10px; padding: 8px 16px; }
+        #confirm-no  { background-color: var(--confirm-btn-no);  color: white; padding: 8px 16px; }
+    </style>
+</head>
+<body class="dark-mode">
+    <header>
+        <h1>Mosong-Model Trading Stats Viewer</h1>
+        <div class="header-right">
+            <label class="auto-label">
+                <input type="checkbox" id="showCounts">
+                Counts
+            </label>
+            <label class="auto-label">
+                <input type="checkbox" id="autoArrange" checked>
+                Auto-arrange
+            </label>
+            <label class="theme-toggle">
+                <input type="checkbox" id="themeSwitch">
+                <span class="slider">
+                    <span class="moon">🌙</span>
+                    <span class="sun">☀️</span>
+                </span>
+            </label>
+            <div class="hamburger" onclick="toggleHistory()">
+                <div></div><div></div><div></div>
+            </div>
+        </div>
+    </header>
+
+    <div id="output-section">
+        <div id="error-message" class="error"></div>
+    </div>
+
+    <div id="input-section">
+        <textarea id="data-input" placeholder="Paste here → tables appear automatically if 'Auto-arrange' is checked (default)."></textarea>
+        <button id="arrangeBtn" onclick="parseAndShowTables()">Arrange into Tables</button>
+        <button id="saveBtn" onclick="promptSaveName()">Save Output</button>
+    </div>
+
+    <div id="unsaved-warning">Unsaved changes — click Save to keep</div>
+    <div id="already-saved-info">Already saved ✓</div>
+
+    <div id="history-panel">
+        <h3>Saved Outputs</h3>
+        <div id="history-list"></div>
+        <button class="delete-selected" onclick="promptDeleteSelected()">Delete Selected</button>
+        <button class="delete-all" onclick="promptDeleteAll()">Delete All</button>
+    </div>
+
+    <div id="save-popup">Saved successfully!</div>
+    <div id="delete-popup">Deleted successfully!</div>
+    <div id="duplicate-popup">Duplicate output not saved!</div>
+
+    <div id="save-name-popup">
+        <div style="margin-bottom:12px;font-weight:bold;">Enter name for this output:</div>
+        <input type="text" id="save-name-input" placeholder="e.g. 2hrs model" autofocus>
+        <div style="margin-top:16px;">
+            <button id="save-name-confirm">Save</button>
+            <button id="save-name-cancel">Cancel</button>
+        </div>
+    </div>
+
+    <div id="confirm-popup">
+        <div id="confirm-message"></div>
+        <button id="confirm-yes">Yes</button>
+        <button id="confirm-no">No</button>
+    </div>
+
+    <script>
+    // ─────────────────────────────────────────────
+    // STATE
+    // ─────────────────────────────────────────────
+    let debounceTimer;
+    let history = JSON.parse(localStorage.getItem('tradingHistory') || '[]');
+    let selectedOrder = [];
+    let currentOutputHtml = '';
+
+    const unsavedPopup      = document.getElementById('unsaved-warning');
+    const alreadySavedPopup = document.getElementById('already-saved-info');
+
+    // ─────────────────────────────────────────────
+    // STATUS POPUPS
+    // ─────────────────────────────────────────────
+    function showUnsavedWarning() {
+        unsavedPopup.classList.add('show');
+        alreadySavedPopup.classList.remove('show');
+        setTimeout(() => unsavedPopup.classList.remove('show'), 5000);
+    }
+    function showAlreadySavedInfo() {
+        alreadySavedPopup.classList.add('show');
+        unsavedPopup.classList.remove('show');
+        setTimeout(() => alreadySavedPopup.classList.remove('show'), 4000);
+    }
+    function hideStatusPopups() {
+        unsavedPopup.classList.remove('show');
+        alreadySavedPopup.classList.remove('show');
+    }
+
+    // ─────────────────────────────────────────────
+    // HISTORY PANEL TOGGLE
+    // ─────────────────────────────────────────────
+    document.addEventListener('click', (e) => {
+        const panel = document.getElementById('history-panel');
+        if (panel.classList.contains('show') &&
+            !panel.contains(e.target) &&
+            !document.querySelector('.hamburger').contains(e.target)) {
+            toggleHistory();
+        }
+    });
+
+    function toggleHistory() {
+        const panel = document.getElementById('history-panel');
+        panel.classList.toggle('show');
+        if (panel.classList.contains('show')) {
+            loadHistory();
+            hideStatusPopups();
+        }
+    }
+
+    // ─────────────────────────────────────────────
+    // SAVE
+    // ─────────────────────────────────────────────
+    function promptSaveName() {
+        const outputHtml = document.getElementById('output-section').innerHTML.trim();
+        if (!outputHtml || outputHtml === '<div id="error-message" class="error"></div>') {
+            alert('No output to save.');
+            return;
+        }
+        const isDuplicate = history.some(item => item.html.trim() === outputHtml);
+        if (isDuplicate) { showPopup('duplicate-popup'); return; }
+
+        const popup = document.getElementById('save-name-popup');
+        const input = document.getElementById('save-name-input');
+        input.value = '';
+        popup.style.display = 'block';
+        input.focus();
+
+        const confirmBtn = document.getElementById('save-name-confirm');
+        const cancelBtn  = document.getElementById('save-name-cancel');
+
+        const saveHandler = () => {
+            const name = input.value.trim() || 'Untitled';
+            const timestamp = new Date().toLocaleString();
+            const displayName = `${name} - ${timestamp}`;
+            history.unshift({ name: displayName, html: outputHtml });
+            localStorage.setItem('tradingHistory', JSON.stringify(history));
+            popup.style.display = 'none';
+            showPopup('save-popup');
+            currentOutputHtml = outputHtml;
+            hideStatusPopups();
+        };
+
+        confirmBtn.onclick = saveHandler;
+        cancelBtn.onclick  = () => popup.style.display = 'none';
+        input.onkeypress   = (e) => { if (e.key === 'Enter') saveHandler(); };
+    }
+
+    function showPopup(id) {
+        const popup = document.getElementById(id);
+        popup.style.display = 'block';
+        setTimeout(() => popup.style.display = 'none', 2000);
+    }
+
+    // ─────────────────────────────────────────────
+    // HISTORY LOAD / VIEW / DELETE
+    // ─────────────────────────────────────────────
+    function loadHistory() {
+        const list = document.getElementById('history-list');
+        list.innerHTML = '';
+        history.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            div.innerHTML = `
+                <div class="history-item-header">
+                    <input type="checkbox" class="history-checkbox" data-index="${index}">
+                    <div class="title">${item.name}</div>
+                </div>
+                <div class="history-actions">
+                    <button class="view-btn" onclick="viewHistory(${index})">View</button>
+                    <button class="delete-btn" onclick="promptDelete(${index})">Delete</button>
+                </div>`;
+            list.appendChild(div);
+        });
+
+        document.querySelectorAll('.history-checkbox').forEach(cb => {
+            const idx = parseInt(cb.dataset.index);
+            cb.checked = selectedOrder.includes(idx);
+            if (cb.checked) cb.closest('.history-item').classList.add('selected');
+            cb.addEventListener('change', handleCheckboxChange);
+        });
+    }
+
+    function handleCheckboxChange(e) {
+        const index = parseInt(e.target.dataset.index);
+        const item  = e.target.closest('.history-item');
+        if (e.target.checked) {
+            if (!selectedOrder.includes(index)) selectedOrder.push(index);
+            item.classList.add('selected');
+        } else {
+            selectedOrder = selectedOrder.filter(i => i !== index);
+            item.classList.remove('selected');
+        }
+        updateSelectedView();
+    }
+
+    function updateSelectedView() {
+        if (selectedOrder.length === 0) return;
+        let combinedHtml = '';
+        selectedOrder.forEach(idx => combinedHtml += history[idx].html);
+        document.getElementById('output-section').innerHTML = combinedHtml;
+        currentOutputHtml = combinedHtml.trim();
+    }
+
+    function viewHistory(index) {
+        document.getElementById('output-section').innerHTML = history[index].html;
+        currentOutputHtml = history[index].html.trim();
+        selectedOrder = [];
+        toggleHistory();
+    }
+
+    function promptDelete(index) {
+        showConfirm(`Delete "${history[index].name}"?`, () => {
+            history.splice(index, 1);
+            localStorage.setItem('tradingHistory', JSON.stringify(history));
+            selectedOrder = selectedOrder.filter(i => i !== index);
+            loadHistory();
+            showPopup('delete-popup');
+        });
+    }
+
+    function promptDeleteSelected() {
+        if (selectedOrder.length === 0) { alert('No items selected.'); return; }
+        const names = selectedOrder.map(idx => history[idx].name);
+        showConfirm(`Delete: ${names.join(', ')}?`, () => {
+            selectedOrder.sort((a, b) => b - a);
+            selectedOrder.forEach(idx => history.splice(idx, 1));
+            localStorage.setItem('tradingHistory', JSON.stringify(history));
+            selectedOrder = [];
+            loadHistory();
+            showPopup('delete-popup');
+        });
+    }
+
+    function promptDeleteAll() {
+        showConfirm('Delete ALL saved outputs?', () => {
+            history = [];
+            localStorage.setItem('tradingHistory', JSON.stringify(history));
+            selectedOrder = [];
+            loadHistory();
+            showPopup('delete-popup');
+        });
+    }
+
+    function showConfirm(message, callback) {
+        const popup = document.getElementById('confirm-popup');
+        document.getElementById('confirm-message').textContent = message;
+        popup.style.display = 'block';
+        document.getElementById('confirm-yes').onclick = () => { callback(); popup.style.display = 'none'; };
+        document.getElementById('confirm-no').onclick  = () => popup.style.display = 'none';
+    }
+
+    // ─────────────────────────────────────────────
+    // OUTPUT STATUS CHECK
+    // ─────────────────────────────────────────────
+    function checkOutputStatus() {
+        const outputHtml = document.getElementById('output-section').innerHTML.trim();
+        if (!outputHtml || outputHtml === '<div id="error-message" class="error"></div>') {
+            hideStatusPopups(); currentOutputHtml = ''; return;
+        }
+        const isSaved = history.some(item => item.html.trim() === outputHtml);
+        if (isSaved) showAlreadySavedInfo(); else showUnsavedWarning();
+        currentOutputHtml = outputHtml;
+    }
+
+    // ─────────────────────────────────────────────
+    // TITLE REGEX — handles ALL known formats:
+    //
+    //  With OR without a dot before json/keras:
+    //    btcusd_model_1hjson (pos -1)(Last Data: 2026-05-26 13:00)
+    //    EURUSD_Model_1H.json (pos -1)(Last Data: 2026-05-26 13:00)
+    //    eurusd_model_1h.keras (Last Data: 2026-05-26 13:00)(pos -1)
+    //
+    //  Legacy bar format:
+    //    EURUSD 1H Bars: 500 pos -1 Last Data: 2026-05-26 13:00
+    //
+    //  Case-insensitive; both parenthesis orders accepted.
+    // ─────────────────────────────────────────────
+    const titleRegex = new RegExp(
+        '([a-zA-Z0-9_]+\\.?(?:json|keras)' +
+        '\\s*(?:' +
+            '\\(pos\\s*-?\\d+\\)\\s*\\(Last\\s+Data:\\s*\\d{4}-\\d{2}-\\d{2}\\s*\\d{2}:\\d{2}\\)' +
+            '|' +
+            '\\(Last\\s+Data:\\s*\\d{4}-\\d{2}-\\d{2}\\s*\\d{2}:\\d{2}\\)\\s*\\(pos\\s*-?\\d+\\)' +
+        '))' +
+        '|' +
+        '([A-Z]+\\s+\\d+H\\s+Bars:\\s*\\d+\\s+pos\\s*-?\\d+\\s+Last\\s+Data:\\s*\\d{4}-\\d{2}-\\d{2}\\s*\\d{2}:\\d{2})',
+        'i'
+    );
+
+    // Header-line detector — tabs OR spaces between column names
+    const headerLineRegex = /open[\s\t]+close[\s\t]+hma_open[\s\t]+hma_close/i;
+
+    // ─────────────────────────────────────────────
+    // CORE PARSE & RENDER
+    // ─────────────────────────────────────────────
+    function parseAndShowTables() {
+        const input         = document.getElementById('data-input').value.trim();
+        const errorDiv      = document.getElementById('error-message');
+        const outputSection = document.getElementById('output-section');
+        errorDiv.textContent = '';
+        outputSection.innerHTML = '';
+        outputSection.appendChild(errorDiv);
+
+        if (!input) { hideStatusPopups(); currentOutputHtml = ''; return; }
+
+        try {
+            const showCounts = document.getElementById('showCounts').checked;
+
+            // Build display header list
+            let displayHeaders = ['Open', 'Close', 'Hma_open', 'Hma_close'];
+            if (showCounts) {
+                displayHeaders = displayHeaders.concat([
+                    'OHLC Buy Count', 'OHLC Sell Count',
+                    'Features Buy Count', 'Features Sell Count'
+                ]);
+            }
+            displayHeaders = displayHeaders.concat(['Signal', 'Buy_count', 'Sell_count', 'Net']);
+
+            // ── PASS 1: tokenise lines into title blocks ──────────────────
+            let queue = input.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+            let currentModel = null;
+            let currentData  = [];
+            let modelsData   = new Map();  // preserves insertion order
+
+            function collectSection() {
+                if (currentModel && currentData.length > 0) {
+                    const existing = modelsData.get(currentModel);
+                    if (existing) {
+                        // Exact duplicate → silently skip; conflicting → throw
+                        if (existing.length !== currentData.length) {
+                            throw new Error(`Duplicate model "${currentModel}" with different row count`);
+                        }
+                        for (let i = 0; i < existing.length; i++) {
+                            if (existing[i] !== currentData[i]) {
+                                throw new Error(`Duplicate model "${currentModel}" with conflicting values`);
+                            }
+                        }
+                        // identical duplicate → skip
+                    } else {
+                        modelsData.set(currentModel, [...currentData]);
+                    }
+                }
+                currentData = [];
+            }
+
+            while (queue.length > 0) {
+                let line = queue.shift();
+
+                // Skip column-header lines (Open Close Hma_open Hma_close …)
+                if (headerLineRegex.test(line)) continue;
+
+                const match = line.match(titleRegex);
+                if (match) {
+                    // There may be content before the title on the same line
+                    const title  = match[0];
+                    const before = line.substring(0, match.index).trim();
+                    if (before.length > 0 && currentModel) currentData.push(before);
+
+                    collectSection();
+                    currentModel = title;
+
+                    // Content after the title on the same line
+                    const after = line.substring(match.index + title.length).trim();
+                    if (after.length > 0) queue.unshift(after);
+
+                } else if (currentModel) {
+                    // ── Split on TAB first, then fallback to whitespace ──
+                    const rawTokens = line.split('\t').map(t => t.trim());
+                    const tokens    = rawTokens.filter(t => t !== '');
+
+                    // Helper: is a string a finite number?
+                    const isNum = v => v !== '' && !isNaN(parseFloat(v)) && isFinite(v);
+
+                    // Separate numeric tokens from label tokens (BUY/SELL/NEUTRAL)
+                    const numTokens   = tokens.filter(t => isNum(t));
+                    const labelTokens = tokens.filter(t => !isNum(t) && /^(buy|sell|neutral)$/i.test(t));
+
+                    // ── Case 1: exactly 8 numeric tokens, no label ───────
+                    if (numTokens.length === 8 && labelTokens.length === 0) {
+                        currentData.push(numTokens.join(' '));
+                        continue;
+                    }
+
+                    // ── Case 2: 6 numeric + 1 label ──────────────────────
+                    if (numTokens.length === 6 && labelTokens.length === 1) {
+                        currentData.push(numTokens.join(' ') + ' 0 0');
+                        continue;
+                    }
+
+                    // ── Case 3: 7 numeric + 1 label ──────────────────────
+                    if (numTokens.length === 7 && labelTokens.length === 1) {
+                        const label = labelTokens[0].toUpperCase();
+                        if (label === 'BUY') {
+                            currentData.push(numTokens.join(' ') + ' 0');
+                        } else {
+                            currentData.push(numTokens.slice(0, 6).join(' ') + ' 0 ' + numTokens[6]);
+                        }
+                        continue;
+                    }
+
+                    // ── Case 4: exactly 8 numeric tokens WITH a label (strip label) ──
+                    if (numTokens.length === 8 && labelTokens.length >= 1) {
+                        currentData.push(numTokens.join(' '));
+                        continue;
+                    }
+
+                    // ── Case 5: 6 numeric, no label → pad with 0 0 ──────
+                    if (numTokens.length === 6 && labelTokens.length === 0) {
+                        currentData.push(numTokens.join(' ') + ' 0 0');
+                        continue;
+                    }
+
+                    // Otherwise skip the line silently (header remnants etc.)
+                }
+            } // end while
+
+            // Collect the final section after the loop ends
+            collectSection();
+
+            if (modelsData.size === 0) {
+                throw new Error('No valid model sections or data rows found. ' +
+                    'Make sure the model title line is present (e.g. EURUSD_Model_1H.json (pos -1)(Last Data: 2026-05-26 13:00)).');
+            }
+
+            // ── PASS 2: sort by timeframe (highest H first) ───────────────
+            const sortedEntries = Array.from(modelsData.entries()).sort((a, b) => {
+                const getTimeframe = title => {
+                    const m = title.match(/(\d+)H/i);
+                    return m ? parseInt(m[1]) : 0;
+                };
+                return getTimeframe(b[0]) - getTimeframe(a[0]);
+            });
+
+            // ── PASS 3: render tables ─────────────────────────────────────
+            let sectionCount = 0;
+            for (let [model, data] of sortedEntries) {
+                sectionCount++;
+                const sectionDiv = document.createElement('div');
+                sectionDiv.className = 'model-section';
+
+                // Build a short display title
+                let shortTitle = model || `Section ${sectionCount}`;
+                shortTitle = shortTitle.replace(/\s*\(Last\s+Data:[^)]+\)/gi, '').trim();
+                shortTitle = shortTitle.replace(/\s*Bars:\s*\d+\s*/gi, ' ').trim();
+                shortTitle = shortTitle.replace(/\s*pos\s*-?\d+\s*/gi, ' ').trim();
+                shortTitle = shortTitle.replace(/\s{2,}/g, ' ').trim();
+
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'model-info';
+                infoDiv.textContent = shortTitle;
+                sectionDiv.appendChild(infoDiv);
+
+                const table = document.createElement('table');
+                const thead = document.createElement('thead');
+                const tbody = document.createElement('tbody');
+
+                // Header row
+                const headerRow = document.createElement('tr');
+                displayHeaders.forEach(h => {
+                    const th = document.createElement('th');
+                    th.textContent = h;
+                    headerRow.appendChild(th);
+                });
+                thead.appendChild(headerRow);
+
+                // Data rows
+                data.forEach((line, idx) => {
+                    const values = line.split(/\s+/).filter(v => v !== '');
+                    if (values.length !== 8) {
+                        throw new Error(`Section "${shortTitle}": row ${idx + 1} has ${values.length} values (expected 8)`);
+                    }
+
+                    const openVal           = parseFloat(values[0]);
+                    const closeVal          = parseFloat(values[1]);
+                    const hmaOpen           = parseFloat(values[2]);
+                    const hmaClose          = parseFloat(values[3]);
+                    const ohlcBuyCount      = parseInt(values[4]);
+                    const ohlcSellCount     = parseInt(values[5]);
+                    const featuresBuyCount  = parseInt(values[6]);
+                    const featuresSellCount = parseInt(values[7]);
+
+                    // ── Price direction (close vs open) ─────────────────
+                    let priceDir = 'eq';
+                    if (closeVal > openVal)      priceDir = 'up';
+                    else if (closeVal < openVal) priceDir = 'down';
+
+                    const openClass  = priceDir === 'up'   ? 'price-down'
+                                     : priceDir === 'down' ? 'price-up' : 'price-eq';
+                    const closeClass = priceDir === 'up'   ? 'price-up'
+                                     : priceDir === 'down' ? 'price-down' : 'price-eq';
+
+                    // ── HMA direction (hmaClose vs hmaOpen) ─────────────
+                    let hmaDir = 'eq';
+                    if (hmaClose > hmaOpen)      hmaDir = 'up';
+                    else if (hmaClose < hmaOpen) hmaDir = 'down';
+
+                    const hmaOpenClass  = hmaDir === 'up'   ? 'price-down'
+                                        : hmaDir === 'down' ? 'price-up' : 'price-eq';
+                    const hmaCloseClass = hmaDir === 'up'   ? 'price-up'
+                                        : hmaDir === 'down' ? 'price-down' : 'price-eq';
+
+                    // ── Signal letters (B/S/E) ───────────────────────────
+                    const ohlcSig = priceDir === 'up' ? 'B' : priceDir === 'down' ? 'S' : 'E';
+                    const hmaSig  = hmaDir   === 'up' ? 'B' : hmaDir   === 'down' ? 'S' : 'E';
+
+                    // ── OHLC count coloring ──────────────────────────────
+                    const ohlcBuyClass  = ohlcBuyCount > ohlcSellCount  ? 'count-bull'
+                                        : ohlcBuyCount < ohlcSellCount  ? 'count-bear' : 'count-neut';
+                    const ohlcSellClass = ohlcSellCount > ohlcBuyCount  ? 'count-bear'
+                                        : ohlcSellCount < ohlcBuyCount  ? 'count-bull' : 'count-neut';
+
+                    // ── Features label based on price direction ──────────
+                    let featBuyLabel, featSellLabel, featBuyClass, featSellClass;
+                    if (priceDir === 'up') {
+                        featBuyLabel  = 'BUY';     featBuyClass  = 'feat-buy';
+                        featSellLabel = '';         featSellClass = '';
+                    } else if (priceDir === 'down') {
+                        featBuyLabel  = '';         featBuyClass  = '';
+                        featSellLabel = 'SELL';     featSellClass = 'feat-sell';
+                    } else {
+                        featBuyLabel  = 'NEUTRAL';  featBuyClass  = 'feat-neut';
+                        featSellLabel = 'NEUTRAL';  featSellClass = 'feat-neut';
+                    }
+
+                    // ── Totals ───────────────────────────────────────────
+                    const buy_count  = ohlcBuyCount  + featuresBuyCount;
+                    const sell_count = ohlcSellCount + featuresSellCount;
+                    const net        = buy_count - sell_count;
+
+                    // ── Buy_count coloring (UPDATED) ─────────────────────
+                    //   buy_count > sell_count  → GREEN  (bc-leading)
+                    //   buy_count <= sell_count → default theme color (bc-default)
+                    const buyCountClass = buy_count > sell_count ? 'bc-leading' : 'bc-default';
+
+                    // ── Sell_count coloring (UPDATED) ────────────────────
+                    //   sell_count > buy_count  → RED    (sc-leading)
+                    //   sell_count <= buy_count → default theme color (sc-default)
+                    const sellCountClass = sell_count > buy_count ? 'sc-leading' : 'sc-default';
+
+                    // ── Net: BUY / SELL / NEUTRAL label ─────────────────
+                    const netLabel = priceDir === 'up'   ? 'BUY'
+                                   : priceDir === 'down' ? 'SELL' : 'NEUTRAL';
+                    const netClass = priceDir === 'up'   ? 'positive'
+                                   : priceDir === 'down' ? 'negative' : 'neutral';
+
+                    // ── Build row ────────────────────────────────────────
+                    const row = document.createElement('tr');
+                    let td;
+
+                    // Open
+                    td = document.createElement('td');
+                    td.innerHTML = `<span class="${openClass}">${values[0]}</span>`;
+                    row.appendChild(td);
+
+                    // Close
+                    td = document.createElement('td');
+                    td.innerHTML = `<span class="${closeClass}">${values[1]}</span>`;
+                    row.appendChild(td);
+
+                    // Hma_open
+                    td = document.createElement('td');
+                    td.innerHTML = `<span class="${hmaOpenClass}">${values[2]}</span>`;
+                    row.appendChild(td);
+
+                    // Hma_close
+                    td = document.createElement('td');
+                    td.innerHTML = `<span class="${hmaCloseClass}">${values[3]}</span>`;
+                    row.appendChild(td);
+
+                    if (showCounts) {
+                        // OHLC Buy Count
+                        td = document.createElement('td');
+                        td.innerHTML = `<span class="${ohlcBuyClass}">${values[4]}</span>`;
+                        row.appendChild(td);
+
+                        // OHLC Sell Count
+                        td = document.createElement('td');
+                        td.innerHTML = `<span class="${ohlcSellClass}">${values[5]}</span>`;
+                        row.appendChild(td);
+
+                        // Features Buy Count
+                        td = document.createElement('td');
+                        td.innerHTML = featBuyLabel
+                            ? `<span class="${featBuyClass}">${featBuyLabel}</span>`
+                            : values[6];
+                        row.appendChild(td);
+
+                        // Features Sell Count
+                        td = document.createElement('td');
+                        td.innerHTML = featSellLabel
+                            ? `<span class="${featSellClass}">${featSellLabel}</span>`
+                            : values[7];
+                        row.appendChild(td);
+                    }
+
+                    // Signal
+                    td = document.createElement('td');
+                    const sigSpan = document.createElement('span');
+                    sigSpan.className = 'signal';
+                    sigSpan.innerHTML = `<span class="${ohlcSig}">${ohlcSig}</span><span class="${hmaSig}">${hmaSig}</span>`;
+                    td.appendChild(sigSpan);
+                    row.appendChild(td);
+
+                    // ── Buy_count ─────────────────────────────────────────
+                    //   GREEN when buy_count > sell_count, else default theme color
+                    td = document.createElement('td');
+                    td.innerHTML = `<span class="${buyCountClass}">${buy_count}</span>`;
+                    row.appendChild(td);
+
+                    // ── Sell_count ────────────────────────────────────────
+                    //   RED when sell_count > buy_count, else default theme color
+                    td = document.createElement('td');
+                    td.innerHTML = `<span class="${sellCountClass}">${sell_count}</span>`;
+                    row.appendChild(td);
+
+                    // Net
+                    td = document.createElement('td');
+                    td.innerHTML = `<span class="${netClass}">${netLabel}</span>`;
+                    row.appendChild(td);
+
+                    tbody.appendChild(row);
+                });
+
+                table.appendChild(thead);
+                table.appendChild(tbody);
+                sectionDiv.appendChild(table);
+                outputSection.appendChild(sectionDiv);
+            }
+
+            currentOutputHtml = outputSection.innerHTML.trim();
+            checkOutputStatus();
+
+        } catch (err) {
+            errorDiv.textContent = 'Error: ' + err.message;
+            currentOutputHtml = document.getElementById('output-section').innerHTML.trim();
+            checkOutputStatus();
+        }
+    }
+
+    // ─────────────────────────────────────────────
+    // INIT
+    // ─────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+        const textarea           = document.getElementById('data-input');
+        const autoCheckbox       = document.getElementById('autoArrange');
+        const showCountsCheckbox = document.getElementById('showCounts');
+        const themeToggle        = document.getElementById('themeSwitch');
+        const body               = document.body;
+
+        // Dark mode is default; toggle to light when checked
+        themeToggle.checked = false;
+        themeToggle.addEventListener('change', () => {
+            body.classList.toggle('dark-mode', !themeToggle.checked);
+        });
+
+        // Re-parse when Counts checkbox changes (if there is data)
+        showCountsCheckbox.addEventListener('change', () => {
+            if (textarea.value.trim()) parseAndShowTables();
+        });
+
+        function tryAutoArrange() {
+            if (autoCheckbox.checked) {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(parseAndShowTables, 300);
+            }
+        }
+
+        textarea.addEventListener('input', () => {
+            tryAutoArrange();
+            if (textarea.value.trim()) {
+                setTimeout(checkOutputStatus, 100);
+            } else {
+                hideStatusPopups();
+            }
+        });
+
+        textarea.addEventListener('paste', () => {
+            setTimeout(() => {
+                if (textarea.value && !textarea.value.endsWith('\n')) {
+                    textarea.value += '\n';
+                    textarea.scrollTop = textarea.scrollHeight;
+                }
+                tryAutoArrange();
+            }, 0);
+        });
+
+        // Arrange button explicit click
+        document.getElementById('arrangeBtn').addEventListener('click', parseAndShowTables);
+
+        // Start with a blank line so cursor is ready
+        textarea.value = '\n';
+        textarea.focus();
+        textarea.setSelectionRange(1, 1);
+    });
+    </script>
+</body>
+</html>
